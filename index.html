@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AI 매수분석">
+  <meta name="theme-color" content="#020617">
+  <meta name="description" content="한국 증시 AI 매수 타이밍 분석">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>AI Smart Entry Tracker - 한국증시</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="logo">
+          <span class="logo-icon">⚡</span>
+          <div class="logo-text">
+            <span class="logo-title">AI Smart Entry</span>
+            <span class="logo-subtitle">한국증시 매수 타이밍 분석</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Search -->
+      <section class="search-section">
+        <div class="search-wrapper">
+          <div class="search-input-group">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="tickerInput" placeholder="종목코드 또는 종목명 (예: 005930, 삼성전자)" autocomplete="off">
+          </div>
+          <button id="analyzeBtn" class="btn-analyze" onclick="analyzeStock()">
+            <span class="btn-text">분석</span>
+            <span class="btn-spinner" style="display:none;"></span>
+          </button>
+        </div>
+        <div class="popular-stocks" id="popularStocks">
+          <button onclick="quickAnalyze('005930','삼성전자')">삼성전자</button>
+          <button onclick="quickAnalyze('000660','SK하이닉스')">SK하이닉스</button>
+          <button onclick="quickAnalyze('035720','카카오')">카카오</button>
+          <button onclick="quickAnalyze('035420','NAVER')">NAVER</button>
+          <button onclick="quickAnalyze('005380','현대차')">현대차</button>
+          <button onclick="quickAnalyze('051910','LG화학')">LG화학</button>
+          <button onclick="quickAnalyze('006400','삼성SDI')">삼성SDI</button>
+          <button onclick="quickAnalyze('068270','셀트리온')">셀트리온</button>
+        </div>
+      </section>
+
+      <!-- Empty State -->
+      <section id="emptyState" class="empty-state">
+        <div class="empty-icon">📈</div>
+        <h2>AI 매수 타이밍 분석</h2>
+        <p>관심 종목을 입력하면 AI가 기술적 지표, 외국인/기관 수급, 뉴스 감성을 종합 분석하여 매수 적합도를 0~100점으로 알려드립니다.</p>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <span>📊</span><span>기술적 분석</span>
+          </div>
+          <div class="feature-item">
+            <span>💰</span><span>수급 분석</span>
+          </div>
+          <div class="feature-item">
+            <span>📰</span><span>뉴스 감성</span>
+          </div>
+          <div class="feature-item">
+            <span>🤖</span><span>AI 예측</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading -->
+      <section id="loadingState" class="loading-state" style="display:none;">
+        <div class="loading-spinner"></div>
+        <h3>AI 분석 중...</h3>
+        <p id="loadingText">OHLCV 데이터 수집 중</p>
+        <div class="loading-steps">
+          <div class="step" id="step1">📥 데이터 수집</div>
+          <div class="step" id="step2">📊 기술적 분석</div>
+          <div class="step" id="step3">💰 수급 분석</div>
+          <div class="step" id="step4">🤖 AI 스코어링</div>
+        </div>
+      </section>
+
+      <!-- Result -->
+      <section id="resultSection" class="result-section" style="display:none;">
+        <!-- Stock Header -->
+        <div class="stock-info-card">
+          <div class="stock-info-main">
+            <h2 id="stockName">-</h2>
+            <span class="stock-code" id="stockCode">-</span>
+          </div>
+          <div class="stock-price-info">
+            <span class="current-price" id="currentPrice">-</span>
+            <span class="price-change" id="priceChange">-</span>
+          </div>
+        </div>
+
+        <!-- Score Gauge -->
+        <div class="score-section">
+          <div class="score-gauge">
+            <svg viewBox="0 0 200 200" class="gauge-svg">
+              <circle cx="100" cy="100" r="85" class="gauge-bg"/>
+              <circle cx="100" cy="100" r="85" class="gauge-fill" id="gaugeFill"/>
+            </svg>
+            <div class="gauge-center">
+              <span class="gauge-score" id="gaugeScore">0</span>
+              <span class="gauge-label">/ 100</span>
+            </div>
+          </div>
+          <div class="score-badge" id="scoreBadge">-</div>
+        </div>
+
+        <!-- Signals -->
+        <div class="signals-section">
+          <h3 class="section-title">🎯 투자 시그널</h3>
+          <div class="signals-grid">
+            <div class="signal-card" id="sigBuy"><div class="sig-icon">📈</div><div class="sig-value">-</div><div class="sig-name">매수 타이밍</div><div class="sig-bar"><div class="sig-bar-fill"></div></div></div>
+            <div class="signal-card" id="sigSplit"><div class="sig-icon">🔀</div><div class="sig-value">-</div><div class="sig-name">분할매수</div><div class="sig-bar"><div class="sig-bar-fill"></div></div></div>
+            <div class="signal-card" id="sigOverheat"><div class="sig-icon">🔥</div><div class="sig-value">-</div><div class="sig-name">과열 지수</div><div class="sig-bar"><div class="sig-bar-fill"></div></div></div>
+            <div class="signal-card" id="sigSell"><div class="sig-icon">📉</div><div class="sig-value">-</div><div class="sig-name">매도 시그널</div><div class="sig-bar"><div class="sig-bar-fill"></div></div></div>
+            <div class="signal-card" id="sigHold"><div class="sig-icon">⏳</div><div class="sig-value">-</div><div class="sig-name">홀딩 적합도</div><div class="sig-bar"><div class="sig-bar-fill"></div></div></div>
+          </div>
+        </div>
+
+        <!-- Category Scores -->
+        <div class="categories-section">
+          <h3 class="section-title">📊 카테고리별 분석</h3>
+          <div class="category-card" id="catTech">
+            <div class="cat-header"><span class="cat-icon">📈</span><span class="cat-name">기술적 분석</span><span class="cat-weight">40%</span></div>
+            <div class="cat-score">-</div>
+            <div class="cat-bar"><div class="cat-bar-fill"></div></div>
+            <div class="cat-reason">-</div>
+          </div>
+          <div class="category-card" id="catSupply">
+            <div class="cat-header"><span class="cat-icon">💰</span><span class="cat-name">수급 분석</span><span class="cat-weight">30%</span></div>
+            <div class="cat-score">-</div>
+            <div class="cat-bar"><div class="cat-bar-fill"></div></div>
+            <div class="cat-reason">-</div>
+          </div>
+          <div class="category-card" id="catNews">
+            <div class="cat-header"><span class="cat-icon">📰</span><span class="cat-name">뉴스 감성</span><span class="cat-weight">20%</span></div>
+            <div class="cat-score">-</div>
+            <div class="cat-bar"><div class="cat-bar-fill"></div></div>
+            <div class="cat-reason">-</div>
+          </div>
+          <div class="category-card" id="catSentiment">
+            <div class="cat-header"><span class="cat-icon">🧠</span><span class="cat-name">시장 심리</span><span class="cat-weight">10%</span></div>
+            <div class="cat-score">-</div>
+            <div class="cat-bar"><div class="cat-bar-fill"></div></div>
+            <div class="cat-reason">-</div>
+          </div>
+        </div>
+
+        <!-- Technical Indicators -->
+        <div class="indicators-section">
+          <h3 class="section-title">🔧 주요 기술적 지표</h3>
+          <div class="indicators-grid" id="indicatorsGrid"></div>
+        </div>
+
+        <!-- XAI Explanation -->
+        <div class="xai-section">
+          <h3 class="section-title">💡 AI 분석 근거 (XAI)</h3>
+          <div class="xai-list" id="xaiList"></div>
+        </div>
+
+        <!-- Risk Factors -->
+        <div class="risk-section" id="riskSection" style="display:none;">
+          <h3 class="section-title">⚠️ 리스크 요인</h3>
+          <div class="risk-list" id="riskList"></div>
+        </div>
+
+        <!-- Action Suggestion -->
+        <div class="action-section" id="actionSection">
+          <h3 class="section-title">🎬 투자 행동 제안</h3>
+          <div class="action-card" id="actionCard">-</div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer">
+          ⚠️ 본 분석은 참고용이며, 투자 결정의 책임은 본인에게 있습니다. 과거 데이터 기반 분석이므로 미래 수익을 보장하지 않습니다.
+        </div>
+      </section>
+    </main>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+      <button class="tab active" onclick="switchTab('home',this)"><span class="tab-icon">🏠</span><span>홈</span></button>
+      <button class="tab" onclick="switchTab('backtest',this)"><span class="tab-icon">🧪</span><span>백테스트</span></button>
+      <button class="tab" onclick="switchTab('chart',this)"><span class="tab-icon">📊</span><span>차트</span></button>
+      <button class="tab" onclick="switchTab('info',this)"><span class="tab-icon">ℹ️</span><span>정보</span></button>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    }
+  </script>
+</body>
+</html>
